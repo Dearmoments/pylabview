@@ -10,7 +10,9 @@ XML input/output support. Wrapped Python libraries, with any neccessary changes.
 # This work is licensed under the terms of the MIT license.
 # For a copy, see <https://opensource.org/licenses/MIT>.
 
+import re
 import xml.etree.ElementTree as ET
+from copy import copy
 from xml.etree.ElementTree import ElementTree,Element,Comment,SubElement,XMLParser
 
 class BinCompatTreeBuilder:
@@ -268,6 +270,11 @@ ET._original_serialize_xml = ET._serialize_xml
 
 def _serialize_xml(write, elem, qnames, namespaces,
                    short_empty_elements, **kwargs):
+    if elem.tag is Comment and elem.text and ("--" in elem.text or elem.text.endswith("-")):
+        # XML forbids adjacent hyphens and a final hyphen in a comment.
+        # Only adjust the serialized comment, leaving the original label intact.
+        elem = copy(elem)
+        elem.text = re.sub(r"-(?=-|\Z)", "- ", elem.text)
     if elem.tag == '![CDATA[':
         write("<" + elem.tag)
         if elem.text:
